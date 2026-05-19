@@ -4,8 +4,10 @@ import Lead, { ILead } from '../models/Lead.model';
 import { LeadFilters, LeadStatus, LeadSource } from '../types';
 import { createError } from '../middleware/error.middleware';
 import mongoose from 'mongoose';
+import { logActivity } from '../config/activity';
 
 const LEADS_PER_PAGE = 10;
+
 
 // GET /api/leads
 export const getLeads = async (
@@ -136,6 +138,9 @@ export const createLead = async (
 
     const populatedLead = await lead.populate('createdBy', 'name email');
 
+    // Log the lead creation activity
+    await logActivity(req.user?.id!, 'CREATE_LEAD', `Created lead "${lead.name}" (${lead.source})`);
+
     res.status(201).json({
       success: true,
       message: 'Lead created successfully',
@@ -175,6 +180,9 @@ export const updateLead = async (
       { new: true, runValidators: true }
     ).populate('createdBy', 'name email');
 
+    // Log the lead update activity
+    await logActivity(req.user?.id!, 'UPDATE_LEAD', `Updated lead "${updatedLead?.name}" to status: ${updatedLead?.status}`);
+
     res.json({
       success: true,
       message: 'Lead updated successfully',
@@ -207,6 +215,9 @@ export const deleteLead = async (
     }
 
     await Lead.findByIdAndDelete(req.params.id);
+
+    // Log the lead deletion activity
+    await logActivity(req.user?.id!, 'DELETE_LEAD', `Deleted lead "${lead.name}"`);
 
     res.json({
       success: true,

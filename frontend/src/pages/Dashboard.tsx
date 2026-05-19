@@ -1,32 +1,98 @@
 import React, { useEffect, useState } from 'react';
 import { leadService } from '../services/lead.service';
-import { LeadStats } from '../types';
+import { activityService } from '../services/activity.service';
+import { LeadStats, Activity } from '../types';
 import { Card } from '../components/Card';
 import { PageLoader } from '../components/Spinner';
-import { Users, UserCheck, Flame, Trash2, HelpCircle, Share2, Compass, AlertCircle } from 'lucide-react';
+import { 
+  Users, 
+  UserCheck, 
+  Flame, 
+  Trash2, 
+  HelpCircle, 
+  AlertCircle, 
+  Clock, 
+  PlusCircle, 
+  Edit3, 
+  LogIn, 
+  UserPlus 
+} from 'lucide-react';
 import toast from 'react-hot-toast';
+
+const formatRelativeTime = (dateString: string): string => {
+  const now = new Date();
+  const date = new Date(dateString);
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  return `${diffDays}d ago`;
+};
+
+const getActionIcon = (action: string) => {
+  switch (action) {
+    case 'CREATE_LEAD':
+      return PlusCircle;
+    case 'UPDATE_LEAD':
+      return Edit3;
+    case 'DELETE_LEAD':
+      return Trash2;
+    case 'USER_LOGIN':
+      return LogIn;
+    case 'USER_REGISTER':
+      return UserPlus;
+    default:
+      return HelpCircle;
+  }
+};
+
+const getActionColorClass = (action: string) => {
+  switch (action) {
+    case 'CREATE_LEAD':
+      return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
+    case 'UPDATE_LEAD':
+      return 'text-blue-500 bg-blue-500/10 border-blue-500/20';
+    case 'DELETE_LEAD':
+      return 'text-rose-500 bg-rose-500/10 border-rose-500/20';
+    case 'USER_LOGIN':
+      return 'text-violet-500 bg-violet-500/10 border-violet-500/20';
+    case 'USER_REGISTER':
+      return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
+    default:
+      return 'text-slate-500 bg-slate-500/10 border-slate-500/20';
+  }
+};
 
 export const Dashboard: React.FC = () => {
   const [stats, setStats] = useState<LeadStats | null>(null);
+  const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchStats = async () => {
+  const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await leadService.getStats();
-      setStats(data);
+      const [statsData, activitiesData] = await Promise.all([
+        leadService.getStats(),
+        activityService.getActivities(),
+      ]);
+      setStats(statsData);
+      setActivities(activitiesData);
     } catch (err: any) {
-      setError(err.message || 'Failed to load stats');
-      toast.error('Failed to load stats');
+      setError(err.message || 'Failed to load dashboard data');
+      toast.error('Failed to load dashboard data');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchStats();
+    fetchDashboardData();
   }, []);
 
   if (loading) return <PageLoader />;
@@ -42,7 +108,7 @@ export const Dashboard: React.FC = () => {
           {error || 'We could not fetch the dashboard stats. Please try again.'}
         </p>
         <button
-          onClick={fetchStats}
+          onClick={fetchDashboardData}
           className="mt-6 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-md shadow-blue-500/10 transition-all"
         >
           Try Again
@@ -179,6 +245,65 @@ export const Dashboard: React.FC = () => {
             })}
           </div>
         </div>
+      </div>
+
+      {/* Bottom Activity Section */}
+      <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <h4 className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <Clock className="w-5 h-5 text-indigo-500" />
+              Recent System Activity
+            </h4>
+            <p className="text-xs text-slate-400 mt-0.5">Real-time audit trail of database operations</p>
+          </div>
+          <span className="px-2.5 py-1 text-xs font-semibold bg-indigo-500/10 text-indigo-500 rounded-full">
+            Live Feed
+          </span>
+        </div>
+
+        {activities.length === 0 ? (
+          <div className="text-center py-8 text-slate-400 text-sm">
+            No system activities recorded yet.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/60 max-h-[380px] overflow-y-auto pr-1">
+            {activities.map((act) => {
+              const ActionIcon = getActionIcon(act.action);
+              const colorClasses = getActionColorClass(act.action);
+
+              return (
+                <div 
+                  key={act._id} 
+                  className="flex items-start justify-between py-4 first:pt-0 last:pb-0 hover:bg-slate-50/50 dark:hover:bg-slate-850/20 px-2 rounded-xl transition-all duration-150"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className={`p-2.5 rounded-xl border ${colorClasses}`}>
+                      <ActionIcon className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                        {act.details}
+                      </p>
+                      <div className="flex items-center gap-2 text-xs text-slate-400">
+                        <span className="font-semibold text-indigo-400/80">
+                          {act.user?.name || 'System User'}
+                        </span>
+                        <span>•</span>
+                        <span className="capitalize px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-[10px] rounded font-medium">
+                          {act.user?.role || 'User'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-xs text-slate-400 font-medium whitespace-nowrap pt-1">
+                    {formatRelativeTime(act.createdAt)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

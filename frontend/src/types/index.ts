@@ -42,3 +42,18 @@ export interface LeadStats {
   byStatus: Record<LeadStatus, number>;
   bySource: Record<LeadSource, number>;
 }
+
+export interface Activity {
+  _id: string;
+  user: {
+    _id: string;
+    name: string;
+    email: string;
+    role: UserRole;
+  };
+  action: 'CREATE_LEAD' | 'UPDATE_LEAD' | 'DELETE_LEAD' | 'USER_LOGIN' | 'USER_REGISTER';
+  details: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

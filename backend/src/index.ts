@@ -5,6 +5,7 @@ import { connectDB } from './config/db';
 import authRoutes from './routes/auth.routes';
 import leadRoutes from './routes/lead.routes';
 import userRoutes from './routes/user.routes';
+import activityRoutes from './routes/activity.routes';
 import { errorHandler } from './middleware/error.middleware';
 
 dotenv.config();
@@ -27,6 +28,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/leads', leadRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/activities', activityRoutes);
 
 // Health check
 app.get('/api/health', (_req, res) => {

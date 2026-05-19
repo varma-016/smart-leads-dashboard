@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.model';
 import { IUserPayload } from '../types';
 import { createError } from '../middleware/error.middleware';
+import { logActivity } from '../config/activity';
 
 const generateToken = (payload: IUserPayload): string => {
   const secret = process.env.JWT_SECRET;
@@ -36,6 +37,9 @@ export const register = async (
       password,
       role: assignedRole,
     });
+
+    // Log the user registration activity
+    await logActivity((user._id as any).toString(), 'USER_REGISTER', `New user registered: ${user.name} (${user.role})`);
 
     const payload: IUserPayload = {
       id: (user._id as any).toString(),
@@ -89,6 +93,9 @@ export const login = async (
     };
 
     const token = generateToken(payload);
+
+    // Log the successful user login activity
+    await logActivity((user._id as any).toString(), 'USER_LOGIN', `User logged in: ${user.name}`);
 
     res.json({
       success: true,
